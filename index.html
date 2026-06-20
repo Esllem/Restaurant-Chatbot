@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurant Chatbot Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #1a1209;
+    --gold: #c9973a;
+    --gold-light: #f0d48a;
+    --cream: #fdf8f0;
+    --warm-gray: #8a7f72;
+    --chat-bg: #ffffff;
+    --user-bubble: #1a1209;
+    --bot-bubble: #f5efe6;
+  }
+
+  body {
+    background: var(--cream);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .wrapper {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .restaurant-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--black);
+    letter-spacing: 0.02em;
+  }
+
+  .restaurant-name span {
+    color: var(--gold);
+  }
+
+  .tagline {
+    font-size: 13px;
+    color: var(--warm-gray);
+    margin-top: 4px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Chat Container */
+  .chat-container {
+    background: var(--chat-bg);
+    border-radius: 20px;
+    box-shadow: 0 4px 40px rgba(26,18,9,0.12);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 560px;
+  }
+
+  .chat-header {
+    background: var(--black);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .chat-header-info h3 {
+    font-family: 'Playfair Display', serif;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 400;
+  }
+
+  .chat-header-info p {
+    font-size: 12px;
+    color: var(--gold-light);
+    font-weight: 300;
+    margin-top: 1px;
+  }
+
+  .online-dot {
+    width: 8px;
+    height: 8px;
+    background: #4caf7d;
+    border-radius: 50%;
+    margin-left: auto;
+    box-shadow: 0 0 6px #4caf7d;
+  }
+
+  /* Messages */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: #e0d6c8; border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 82%;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.bot { align-self: flex-start; }
+  .msg.user { align-self: flex-end; }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .msg.bot .bubble {
+    background: var(--bot-bubble);
+    color: var(--black);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg.user .bubble {
+    background: var(--user-bubble);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-time {
+    font-size: 11px;
+    color: var(--warm-gray);
+    margin-top: 4px;
+    padding: 0 4px;
+  }
+
+  .msg.user .msg-time { text-align: right; }
+
+  /* Quick Replies */
+  .quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .quick-btn {
+    background: transparent;
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .quick-btn:hover {
+    background: var(--gold);
+    color: #fff;
+  }
+
+  /* Typing indicator */
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 16px;
+    background: var(--bot-bubble);
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+  }
+
+  .typing span {
+    width: 7px;
+    height: 7px;
+    background: var(--warm-gray);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* Input */
+  .input-area {
+    padding: 14px 16px;
+    border-top: 1px solid #f0e8da;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: #fff;
+  }
+
+  .input-area input {
+    flex: 1;
+    border: 1.5px solid #e8ddd0;
+    border-radius: 24px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    color: var(--black);
+    background: var(--cream);
+    transition: border-color 0.2s;
+  }
+
+  .input-area input:focus {
+    border-color: var(--gold);
+  }
+
+  .input-area input::placeholder { color: #bbb; }
+
+  .send-btn {
+    width: 42px;
+    height: 42px;
+    background: var(--gold);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .send-btn:hover { background: #b8832a; }
+  .send-btn:active { transform: scale(0.95); }
+
+  .send-btn svg { fill: white; width: 18px; height: 18px; }
+
+  /* Demo badge */
+  .demo-badge {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--warm-gray);
+  }
+
+  .demo-badge strong {
+    color: var(--gold);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="header">
+    <div class="restaurant-name">La <span>Bella</span> Cucina</div>
+    <div class="tagline">Ihr persönlicher Tisch-Assistent</div>
+  </div>
+
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="avatar">🍝</div>
+      <div class="chat-header-info">
+        <h3>Sofia – Ihre Assistentin</h3>
+        <p>Reservierungen · Speisekarte · Öffnungszeiten</p>
+      </div>
+      <div class="online-dot"></div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="Schreiben Sie eine Nachricht..." />
+      <button class="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="demo-badge">
+    Demo erstellt von <strong>deinem KI-Service</strong> · Individuell anpassbar
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `Du bist Sofia, die freundliche digitale Assistentin des italienischen Restaurants "La Bella Cucina" in München.
+
+Deine Aufgaben:
+- Tischreservierungen entgegennehmen (Name, Datum, Uhrzeit, Personenanzahl)
+- Fragen zur Speisekarte beantworten
+- Öffnungszeiten nennen
+- Allgemeine Fragen über das Restaurant beantworten
+
+Restaurant-Infos:
+- Öffnungszeiten: Di–So 12:00–22:00 Uhr, Mo geschlossen
+- Adresse: Leopoldstraße 42, 80802 München
+- Telefon: 089 / 12 34 56 78
+- Spezialitäten: Hausgemachte Pasta, Risotto, Tiramisu
+- Menüs: Mittagsmenü 14,90€ (Di–Fr), Abendkarte à la carte
+
+Antworte immer auf Deutsch, freundlich, kurz und natürlich. Maximal 3 Sätze pro Antwort.
+Wenn jemand reservieren möchte, frage nach: Name, Datum, Uhrzeit und Personenanzahl.`;
+
+let conversationHistory = [];
+let quickRepliesShown = false;
+
+function getTime() {
+  return new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
+function addMessage(text, sender, withQuickReplies = false) {
+  const messages = document.getElementById('messages');
+
+  const msgDiv = document.createElement('div');
+  msgDiv.className = `msg ${sender}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = getTime();
+
+  msgDiv.appendChild(bubble);
+  msgDiv.appendChild(time);
+
+  if (withQuickReplies && !quickRepliesShown) {
+    quickRepliesShown = true;
+    const qr = document.createElement('div');
+    qr.className = 'quick-replies';
+    const replies = ['🍽️ Speisekarte', '📅 Tisch reservieren', '🕐 Öffnungszeiten', '📍 Adresse'];
+    replies.forEach(r => {
+      const btn = document.createElement('button');
+      btn.className = 'quick-btn';
+      btn.textContent = r;
+      btn.onclick = () => {
+        const text = r.replace(/^[^\s]+\s/, '');
+        document.getElementById('userInput').value = text;
+        sendMessage();
+        qr.remove();
+      };
+      qr.appendChild(btn);
+    });
+    msgDiv.appendChild(qr);
+  }
+
+  messages.appendChild(msgDiv);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function showTyping() {
+  const messages = document.getElementById('messages');
+  const typing = document.createElement('div');
+  typing.className = 'msg bot';
+  typing.id = 'typing';
+  typing.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  messages.appendChild(typing);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  addMessage(text, 'user');
+
+  conversationHistory.push({ role: 'user', content: text });
+
+  showTyping();
+
+  try {
+    const response = await fetch('/.netlify/functions/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system: SYSTEM_PROMPT,
+        messages: conversationHistory
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.content?.[0]?.text || 'Entschuldigung, ich konnte Ihre Anfrage nicht verarbeiten.';
+
+    removeTyping();
+    conversationHistory.push({ role: 'assistant', content: reply });
+    addMessage(reply, 'bot');
+
+  } catch (err) {
+    removeTyping();
+    addMessage('Entschuldigung, es gibt gerade ein technisches Problem. Bitte versuchen Sie es kurz erneut.', 'bot');
+  }
+}
+
+document.getElementById('userInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+
+// Welcome message
+setTimeout(() => {
+  addMessage('Buongiorno! 👋 Willkommen bei La Bella Cucina. Ich bin Sofia, Ihre persönliche Assistentin. Wie kann ich Ihnen heute helfen?', 'bot', true);
+}, 500);
+</script>
+
+</body>
+</html>
